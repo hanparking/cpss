@@ -952,6 +952,8 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
 .vptable td{border-bottom:1px solid var(--line-2);border-right:1px solid var(--line-2);vertical-align:top;padding:3px}
 .vptable th:last-child,.vptable td:last-child{border-right:0}
 .vptable tr.mine td{background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+.vptable tr.vpsep td{background:var(--paper);color:var(--ink-2);font-size:12px;font-weight:600;padding:5px 12px;border-top:2px solid var(--accent)}
+@media print{.vptable tr.vpsep{display:none}}
 .vptable textarea{display:block;width:100%;min-height:34px;border:1px solid transparent;border-radius:7px;background:transparent;padding:6px 7px;font:inherit;font-size:13.5px;line-height:1.45;resize:none;overflow:hidden}
 .vptable textarea:hover{border-color:var(--line)}
 .vptable textarea:focus{border-color:var(--accent);background:var(--surface);outline:none}
@@ -3411,6 +3413,8 @@ const USE_GOOGLE = true;                                                   // �
     const sec=document.createElement("section"); sec.className="dpsec sum"; sec.append(t); out.append(sec);
   }
   window.addEventListener("beforeprint",()=>{ if(tab==="duty") buildDutyPrint(); });
+  window.addEventListener("beforeprint",()=>{ if(tab==="vprog"&&!st.canEdit){ st.vpPrint=true; renderVprogInner(); } });
+  window.addEventListener("afterprint",()=>{ if(st.vpPrint){ st.vpPrint=false; if(tab==="vprog") renderVprogInner(); } });
   window.addEventListener("afterprint",()=>{ const o=$("#dutyPrint"); if(o) o.textContent=""; });
   function addRosterRow(){
     const name=$("#dAddName").value.trim(); if(!name){ $("#dAddName").focus(); return; }
@@ -3830,7 +3834,10 @@ const USE_GOOGLE = true;                                                   // �
     const body=$("#vpBody"), sy=schoolYear(st.y,st.m), vac=st.vpVac;
     document.querySelector('input[name="vpVac"][value="'+vac+'"]').checked=true;
     $("#vpAdd").hidden=!st.canAdd;
-    const list=vpList(sy,vac);
+    let list=vpList(sy,vac);
+    // 관리자가 아니면 내가 입력한 프로그램을 맨 위에, 다른 사람 것은 아래에 보기만 (인쇄할 때는 원래 순서)
+    const meTop=!st.canEdit&&!st.vpPrint&&list.some(x=>x.by===st.myId)&&list.some(x=>x.by!==st.myId);
+    if(meTop) list=list.filter(x=>x.by===st.myId).concat(list.filter(x=>x.by!==st.myId));
     body.textContent="";
     { const r=vacRange(sy,vac), cap=document.createElement("p"); cap.className="vpcap"; cap.textContent=(vac==="summer"?"여름방학":"겨울방학")+(r?"  ("+fmtRange(r[0],r[1])+")":""); body.append(cap); }
     const wrap=document.createElement("div"); wrap.className="vpwrap";
@@ -3841,6 +3848,7 @@ const USE_GOOGLE = true;                                                   // �
     const tb=document.createElement("tbody");
     const canMove=st.canEdit;
     list.forEach((x,i)=>{
+      if(meTop&&x.by!==st.myId&&(i===0||list[i-1].by===st.myId)){ const sep=document.createElement("tr"); sep.className="vpsep"; const sc=document.createElement("td"); sc.colSpan=7; sc.textContent="다른 교직원 프로그램 (보기만)"; sep.append(sc); tb.append(sep); }
       const tr=document.createElement("tr"); const ed=canEditVp(x); if(x.by===st.myId) tr.className="mine";
       VP_FIELDS.forEach(k=>{
         const td=document.createElement("td"); td.className="vp-"+k;
