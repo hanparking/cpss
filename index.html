@@ -978,6 +978,8 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
   .vptable tr{break-inside:avoid}
   .vptable tr.mine td{background:none}
 }
+.dctl .dlink{font-size:11px}
+#lkSel{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--paper);font:inherit}
 </style>
 </head>
 <body>
@@ -1304,6 +1306,14 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
 </div></dialog>
 <input type="file" id="atFile" hidden accept=".hwp,.hwpx,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,.txt,.csv,.zip,.show,.cell">
 
+<dialog id="dlgLink" class="cfdlg"><div class="dlg">
+  <h3 id="lkTitle">교직원 계정과 연결</h3>
+  <p class="sub">연결하면 이 줄의 이름·근무·비고가 그 교직원 본인 줄로 옮겨지고, 그 교직원이 직접 입력할 수 있습니다. 줄 순서는 그대로입니다.</p>
+  <div class="field"><label for="lkSel">교직원</label><select id="lkSel"></select></div>
+  <p class="err" id="lkErr"></p>
+  <div class="actions"><span class="spacer"></span><button type="button" class="btn" id="lkCancel">취소</button><button type="button" class="btn primary" id="lkOk">연결</button></div>
+</div></dialog>
+
 <dialog id="dlgConfirm" class="cfdlg" aria-labelledby="cfMsg"><div class="dlg">
   <p id="cfMsg" class="cfmsg"></p>
   <div class="actions"><button type="button" class="btn" id="cfNo">취소</button><button type="button" class="btn primary cfok" id="cfOk">삭제</button></div>
@@ -1460,6 +1470,7 @@ const USE_GOOGLE = true;                                                   // �
     role:async()=>me.role,   // pending / teacher(교원) / assistant(실무사, 교원과 같은 권한) / staff(교직원) / admin(관리자)
     canEdit:async()=>me.role==="admin",
     can:async p=>p==="data.write"?["teacher","assistant","staff","admin"].includes(me.role):null,
+    members:async()=>{ const {data}=await sb.from("members").select("id,name,role,email"); return (data||[]).filter(r=>r.role!=="pending").map(r=>({id:r.id,name:r.name||"",email:r.email||""})); },
     profiles:async ids=>{ const {data}=await sb.from("members").select("id,name").in("id",ids); const o={}; (data||[]).forEach(r=>o[r.id]={name:r.name}); return o; }
   };
   const downloads={ async save({filename,data}){
@@ -3019,6 +3030,32 @@ const USE_GOOGLE = true;                                                   // �
       delete dutyPending[uid];
     },450);
   }
+  // 관리자가 미리 만든 줄(m_…)을 교직원 계정과 연결: 그 줄의 이름·근무·비고를 교직원 본인 줄로 옮기고 같은 자리에 둠
+  let linkSlot=null;
+  async function openLink(slot){
+    linkSlot=slot; const r=st.roster.rows[slot]||{name:""}, sel=$("#lkSel");
+    $("#lkTitle").textContent="‘"+(r.name||"이름 없는 줄")+"’ 줄을 교직원 계정과 연결"; $("#lkErr").textContent="";
+    sel.innerHTML='<option value="">불러오는 중…</option>'; $("#dlgLink").showModal();
+    let ms=[]; try{ const user=await window.claude.use("user"); ms=user&&user.members?await user.members():[]; }catch(_){}
+    sel.textContent=""; const o0=document.createElement("option"); o0.value=""; o0.textContent="교직원 선택"; sel.append(o0);
+    ms.sort((a,b)=>(a.name||a.email).localeCompare(b.name||b.email,"ko")).forEach(m=>{ const o=document.createElement("option"); o.value=m.id;
+      const has=st.duty[m.id]&&(st.duty[m.id].name||Object.keys(st.duty[m.id].data||{}).length);
+      o.textContent=(m.name||"(이름 없음)")+(m.email?" · "+m.email:"")+(has?" — 이미 입력한 줄 있음":""); if(r.name&&m.name===r.name) o.selected=true; sel.append(o); });
+  }
+  $("#lkCancel").onclick=()=>$("#dlgLink").close();
+  $("#lkOk").onclick=()=>{
+    const uid=$("#lkSel").value; if(!uid){ $("#lkErr").textContent="교직원을 고르세요."; return; }
+    const slot=linkSlot, sr=st.roster.rows[slot]||{name:"",data:{}}, pr=dutyRow(uid);
+    const data=JSON.parse(JSON.stringify(sr.data||{})), notes=JSON.parse(JSON.stringify(sr.notes||{}));
+    Object.keys(pr.data||{}).forEach(k=>{ data[k]=Object.assign({},data[k]||{},pr.data[k]); });   // 본인이 이미 입력한 것이 우선
+    Object.keys(pr.notes||{}).forEach(k=>{ if(pr.notes[k]) notes[k]=pr.notes[k]; });
+    st.duty[uid]={name:pr.name||sr.name||"",data,notes}; saveDuty(uid);
+    const ids=dutyIds(dutyKey(schoolYear(st.y,st.m),st.dutyVac));
+    let order=(st.roster.order.length?st.roster.order:ids).filter(x=>x!==uid);
+    const at=order.indexOf(slot); if(at>=0) order[at]=uid; else order.push(uid);
+    delete st.roster.rows[slot]; st.roster.slots=slotList().filter(x=>x!==slot); st.roster.order=order;
+    saveRoster(); $("#dlgLink").close(); renderDuty();
+  };
   function dutyMsg(t,cls){const m=$("#dMsg"); if(!m) return; m.textContent=t||""; m.className="dlmsg"+(cls?" "+cls:"");}
   function setDuty(uid,ds,val){
     const sy=schoolYear(st.y,st.m), k=dutyKey(sy,st.dutyVac), r=isManual(uid)?(st.roster.rows[uid]||(st.roster.rows[uid]={name:"",data:{}})):dutyRow(uid);
@@ -3102,6 +3139,15 @@ const USE_GOOGLE = true;                                                   // �
         const ctl=document.createElement("span"); ctl.className="dctl";
         [[-1,"▲","위로"],[1,"▼","아래로"]].forEach(([d,ch,lb])=>{ const b=document.createElement("button"); b.type="button"; b.textContent=ch; b.dataset.mv=uid; b.dataset.d=d;
           b.setAttribute("aria-label",(r.name||"이 줄")+" "+lb+" 옮기기"); b.disabled=(d<0&&idx===0)||(d>0&&idx===ids.length-1); b.onclick=()=>moveRow(uid,d); ctl.append(b); });
+        if(isManual(uid)){ const lk=document.createElement("button"); lk.type="button"; lk.textContent="👤"; lk.className="dlink"; lk.title="교직원 계정과 연결 (그 교직원이 직접 입력할 수 있게)";
+          lk.setAttribute("aria-label",(r.name||"이 줄")+" 교직원 계정과 연결"); lk.onclick=()=>openLink(uid); ctl.append(lk); }
+        if(!isManual(uid)&&uid!==st.myId){ const x=document.createElement("button"); x.type="button"; x.textContent="×"; x.className="ddel"; x.title="이 교직원이 입력한 줄 삭제";
+          x.setAttribute("aria-label",(r.name||"이 교직원")+" 줄 삭제");
+          x.onclick=async()=>{
+            if(!(await askConfirm("‘"+(r.name||"이름 없음")+"’ 줄을 삭제할까요? 이 교직원이 여름·겨울방학에 입력한 근무와 비고가 모두 지워집니다.","삭제"))) return;
+            try{ await st.db.collection("duty").doc(uid).delete(); delete st.duty[uid]; st.roster.order=st.roster.order.filter(x=>x!==uid); saveRoster(); renderDuty(); }
+            catch(_){ dutyMsg("삭제하지 못했습니다","bad"); } };
+          ctl.append(x); }
         if(isManual(uid)){ const x=document.createElement("button"); x.type="button"; x.textContent="×"; x.className="ddel"; x.title="행 삭제"; x.setAttribute("aria-label",(r.name||"빈 줄")+" 행 삭제");
           x.onclick=async()=>{
             if(active && !(await askConfirm("‘"+(r.name||"이름 없음")+"’ 행을 삭제할까요? 이름과 여름·겨울방학에 입력한 근무가 모두 지워집니다.","행 삭제"))) return;
