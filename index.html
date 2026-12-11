@@ -204,7 +204,9 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
 .seg label{position:relative;cursor:pointer}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .seg span{display:block;text-align:center;padding:8px 6px;border-radius:7px;font-size:14px;font-weight:500;color:var(--ink-2)}
-.seg input:checked+span{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(10,20,40,.15);font-weight:600}
+.seg input:checked+span{background:var(--accent);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--accent) 40%,transparent);font-weight:700}
+.seg label:hover input:not(:checked)+span{background:color-mix(in srgb,var(--accent) 10%,var(--surface));color:var(--ink)}
+.seg span{transition:background .15s,color .15s}
 .seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
 .cl-type{font-size:12px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;white-space:nowrap;vertical-align:1px}
 .cl-type.temp{color:var(--sun);background:color-mix(in srgb,var(--sun) 12%,var(--surface))}
@@ -1356,7 +1358,7 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
 const SUPABASE_URL = "https://rhjguinhgnkrpqzvcwjp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_MQhFhjNYfnd3Us8f_mkJBA_g-QRg6l4";
 /* ★ 학교별 설정 */
-const DEPARTMENTS = ["교무기획","교육과정","과학정보","생활안전","문예체"];   // 업무현황 부서 목록
+const DEPARTMENTS = ["교무기획","교육과정","과학정보","생활안전","문예체","업무지원(실무)"];   // 업무현황 부서 목록
 const USE_KAKAO = true;                                                    // 카카오 로그인 버튼 보이기
 const USE_GOOGLE = true;                                                   // 구글 로그인 버튼 보이기
 
@@ -3463,8 +3465,8 @@ const USE_GOOGLE = true;                                                   // �
   const DEPT_COLOR={"교무기획":"#2B55C8","교육과정":"#1F8A5B","과학정보":"#7B4FC9","생활안전":"#D9822B","문예체":"#C2408C"};
   const EXTRA_COLORS=["#0B8494","#8D6E63","#5E8A12","#C0392B","#455A64"];
   // 학년별 업무: 1~6학년, 특수
-  const GRADE_BASE=["1학년","2학년","3학년","4학년","5학년","6학년","특수"];
-  Object.assign(DEPT_COLOR,{"1학년":"#E0533D","2학년":"#E08A1E","3학년":"#B59A00","4학년":"#2E8B57","5학년":"#1E7FC2","6학년":"#5B4FC9","특수":"#B5489B"});
+  const GRADE_BASE=["1학년","2학년","3학년","4학년","5학년","6학년","특수","업무지원(실무)"];
+  Object.assign(DEPT_COLOR,{"1학년":"#E0533D","2학년":"#E08A1E","3학년":"#B59A00","4학년":"#2E8B57","5학년":"#1E7FC2","6학년":"#5B4FC9","특수":"#B5489B","업무지원(실무)":"#546E7A"});
   const kindBase=()=>st.wkKind==="grade"?GRADE_BASE:DEPT_BASE;
   const kindLabel=()=>st.wkKind==="grade"?"학년":"부서";
   function deptColor(d){ if(!d) return ""; if(DEPT_COLOR[d]) return DEPT_COLOR[d]; let h=0; for(const ch of d) h=(h*31+ch.charCodeAt(0))>>>0; return EXTRA_COLORS[h%EXTRA_COLORS.length]; }
