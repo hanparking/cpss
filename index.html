@@ -530,7 +530,7 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
 :root{--d1:#2E7D32;--d2:#00838F;--d3:#F2B705;--d4:#6A3FB5;--d5:#EF6C00;--d6:#8D6E63;--d7:#9E9E9E;--d8:#37474F;--d9:#1E63D6;--d10:#D32F2F;--d11:#E754A6}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--d8:#5E7187}}
 :root[data-theme="dark"]{--d8:#5E7187}
-.dtable .dtag,.dmenu .dtag,.dlegend .dtag,.dpal .dtag{background:var(--dc);color:var(--dt,#fff);box-shadow:none;font-weight:600}
+.dtable .dtag,.dmenu .dtag,.dlegend .dtag,.dpal .dtag{background:color-mix(in srgb,var(--dc) 35%,var(--surface));color:color-mix(in srgb,var(--dc) 55%,var(--ink));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc) 55%,var(--surface));font-weight:600}
 .dlegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 4px 0;font-size:12.5px;color:var(--ink-2)}
 .dlegend span{display:inline-flex;gap:5px;align-items:center}
 .dmenu{position:fixed;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(10,20,40,.22);padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;width:250px}
