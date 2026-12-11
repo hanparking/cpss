@@ -1175,6 +1175,10 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
 
   <section id="tab-work" class="tabpanel" role="tabpanel" aria-labelledby="tabBtn-work" hidden>
     <div class="calbar workbar">
+      <div class="seg wkkind" role="radiogroup" aria-label="업무 보기 선택">
+        <label><input type="radio" name="wkKind" value="dept" checked><span>부서별</span></label>
+        <label><input type="radio" name="wkKind" value="grade"><span>학년별</span></label>
+      </div>
       <button type="button" class="btn sm primary" id="wkAdd">＋ 업무 추가</button>
       <label class="wkchk"><input type="checkbox" id="wkMine"> 내 업무만</label>
       <select id="wkDept" aria-label="부서별 보기"></select>
@@ -1267,7 +1271,7 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
   <h3 id="wkFormTitle">업무 추가</h3>
   <p class="sub">교원과 관리자에게만 보입니다.</p>
   <div class="field"><label for="wkTitle">업무명</label><input id="wkTitle" required maxlength="80" placeholder="예: 학교폭력 실태조사"></div>
-  <div class="field"><label for="wkDeptIn">부서</label><select id="wkDeptIn"></select><datalist id="wkDeptList"></datalist></div>
+  <div class="field"><label for="wkDeptIn" id="wkDeptLbl">부서</label><select id="wkDeptIn"></select><datalist id="wkDeptList"></datalist></div>
   <div class="field"><label for="wkNote">비고 (선택)</label><textarea id="wkNote" maxlength="500" placeholder="관련 공문, 참고 사항 등"></textarea></div>
   <p class="err" id="wkErr"></p>
   <div class="actions">
@@ -1647,7 +1651,7 @@ const USE_GOOGLE = true;                                                   // �
   const todayStr = ymd(new Date());
 
   const now = new Date();
-  const st = {y:now.getFullYear(), m:now.getMonth(), events:[], off:new Set(), canEdit:false, db:null, user:null, editing:null, selected:null, sems:{}, closures:[], src:"all", work:[], workOrder:{}, vprog:[], vpOrder:{}, vpVac:"summer", role:null, roleKnown:false, wkMine:false, wkDept:"", duty:{}, dutyBase:{}, roster:{rows:{},order:[]}, dutyVac:"summer", dutyPick:"제41조연수", names:{}, adminEvents:[], staffEvents:[], staffRaw:{}, myId:null, canAdd:false};
+  const st = {y:now.getFullYear(), m:now.getMonth(), events:[], off:new Set(), canEdit:false, db:null, user:null, editing:null, selected:null, sems:{}, closures:[], src:"all", work:[], workOrder:{}, vprog:[], vpOrder:{}, vpVac:"summer", role:null, roleKnown:false, wkMine:false, wkDept:"", wkKind:"dept", duty:{}, dutyBase:{}, roster:{rows:{},order:[]}, dutyVac:"summer", dutyPick:"제41조연수", names:{}, adminEvents:[], staffEvents:[], staffRaw:{}, myId:null, canAdd:false};
   // 2027학년도부터 사용 (2026학년도는 표시하지 않음)
   const MIN_SY=2026, MIN_DATE=MIN_SY+"-03-01";
   const clampDate = ds=>ds<MIN_DATE?MIN_DATE:ds;
@@ -3458,8 +3462,13 @@ const USE_GOOGLE = true;                                                   // �
   // 부서별 색 (그 밖의 부서는 이름에 따라 정해지는 색)
   const DEPT_COLOR={"교무기획":"#2B55C8","교육과정":"#1F8A5B","과학정보":"#7B4FC9","생활안전":"#D9822B","문예체":"#C2408C"};
   const EXTRA_COLORS=["#0B8494","#8D6E63","#5E8A12","#C0392B","#455A64"];
+  // 학년별 업무: 1~6학년, 특수
+  const GRADE_BASE=["1학년","2학년","3학년","4학년","5학년","6학년","특수"];
+  Object.assign(DEPT_COLOR,{"1학년":"#E0533D","2학년":"#E08A1E","3학년":"#B59A00","4학년":"#2E8B57","5학년":"#1E7FC2","6학년":"#5B4FC9","특수":"#B5489B"});
+  const kindBase=()=>st.wkKind==="grade"?GRADE_BASE:DEPT_BASE;
+  const kindLabel=()=>st.wkKind==="grade"?"학년":"부서";
   function deptColor(d){ if(!d) return ""; if(DEPT_COLOR[d]) return DEPT_COLOR[d]; let h=0; for(const ch of d) h=(h*31+ch.charCodeAt(0))>>>0; return EXTRA_COLORS[h%EXTRA_COLORS.length]; }
-  function deptOptions(cur){ const used=(st.work||[]).map(w=>w.dept).filter(Boolean); const list=[...new Set(DEPT_BASE.concat(used))]; if(cur&&!list.includes(cur)) list.push(cur); return list; }
+  function deptOptions(cur){ const used=(st.work||[]).filter(w=>w.kind===st.wkKind).map(w=>w.dept).filter(Boolean); const list=[...new Set(kindBase().concat(used))]; if(cur&&!list.includes(cur)) list.push(cur); return list; }
   function fillDeptSelect(sel,cur){
     sel.textContent="";
     const o0=document.createElement("option"); o0.value=""; o0.textContent="선택"; sel.append(o0);
@@ -3479,12 +3488,14 @@ const USE_GOOGLE = true;                                                   // �
   function renderWorkInner(){
     const body=$("#workBody");
     const sy=schoolYear(st.y,st.m);
-    const all=(st.work||[]).filter(w=>w.sy===sy);
+    const all=(st.work||[]).filter(w=>w.sy===sy&&w.kind===st.wkKind);
+    document.querySelector('input[name="wkKind"][value="'+st.wkKind+'"]').checked=true;
+    $("#wkDept").setAttribute("aria-label",kindLabel()+"별 보기");
     // 부서 고르기
     const used=[...new Set(all.map(w=>w.dept).filter(Boolean))];
-    const depts=DEPT_BASE.concat(used.filter(d=>!DEPT_BASE.includes(d)).sort((a,b)=>a.localeCompare(b,"ko")));
+    const KB=kindBase(), depts=KB.concat(used.filter(d=>!KB.includes(d)).sort((a,b)=>a.localeCompare(b,"ko")));
     const sel=$("#wkDept"), keep=st.wkDept; sel.textContent="";
-    [["","전체 부서"]].concat(depts.map(d=>[d,d])).forEach(([v,t])=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; sel.append(o); });
+    [["","전체 "+kindLabel()]].concat(depts.map(d=>[d,d])).forEach(([v,t])=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; sel.append(o); });
     sel.value=depts.includes(keep)?keep:""; st.wkDept=sel.value;
     // 부서별 버튼 (누르면 그 부서 화면: 그 부서 업무만 보이고, 바로 입력 가능)
     { const ch=$("#wkChips"); ch.textContent="";
@@ -3498,16 +3509,16 @@ const USE_GOOGLE = true;                                                   // �
         ch.append(b); }); }
     $("#wkDeptList").innerHTML=depts.map(d=>'<option value="'+d.replace(/"/g,"&quot;")+'"></option>').join("");
     $("#wkMine").checked=st.wkMine;
-    let list=orderedTasks(sy).filter(w=>(!st.wkDept||w.dept===st.wkDept)&&(!st.wkMine||w.by===st.myId));
+    let list=orderedTasks(sy).filter(w=>w.kind===st.wkKind&&(!st.wkDept||w.dept===st.wkDept)&&(!st.wkMine||w.by===st.myId));
     const canMove=st.role==="admin"&&!st.wkMine;
     body.textContent="";
-    if(!list.length && !st.wkDept){ const p=document.createElement("p"); p.className="fempty panel"; p.textContent=all.length?"조건에 맞는 업무가 없습니다.":"아직 업무가 없습니다. ‘＋ 업무 추가’로 올해 맡은 업무를 등록하거나, 부서 버튼을 눌러 부서별로 입력해 보세요."; body.append(p); return; }
+    if(!list.length && !st.wkDept){ const p=document.createElement("p"); p.className="fempty panel"; p.textContent=all.length?"조건에 맞는 업무가 없습니다.":"아직 업무가 없습니다. ‘＋ 업무 추가’로 올해 맡은 업무를 등록하거나, "+kindLabel()+" 버튼을 눌러 "+kindLabel()+"별로 입력해 보세요."; body.append(p); return; }
     const curM=(todayStr>=sy+"-03-01"&&todayStr<=ymd(new Date(sy+1,2,0)))?(+todayStr.slice(5,7)):null;
     const wrap=document.createElement("div"); wrap.className="wtwrap";
     const t=document.createElement("table"); t.className="wtable2";
     const thead=document.createElement("thead"), hr=document.createElement("tr");
     const h0=document.createElement("th"); h0.className="wtn"; h0.textContent="업무명"; hr.append(h0);
-    const hd=document.createElement("th"); hd.className="wtd"; hd.textContent="부서"; hr.append(hd);
+    const hd=document.createElement("th"); hd.className="wtd"; hd.textContent=kindLabel(); hr.append(hd);
     MONTHS.forEach(m=>{ const th=document.createElement("th"); th.textContent=m+"월"; if(m===curM) th.className="cur"; hr.append(th); });
     const hp=document.createElement("th"); hp.className="wtnote"; hp.textContent="비고"; hr.append(hp);
     thead.append(hr); t.append(thead);
@@ -3567,6 +3578,7 @@ const USE_GOOGLE = true;                                                   // �
     }
     t.append(tb); wrap.append(t); body.append(wrap);
     body.querySelectorAll(".wtnote textarea").forEach(autoGrow);
+    { const ph=$("#printHead"); if(ph&&tab==="work") ph.innerHTML=printHeadHTML(); }
   }
   // 비고에 넣은 링크(구글 드라이브 등)를 눌러서 열 수 있게
   const URL_RE=/https?:\/\/[^\s<>"']+/g;
@@ -3638,6 +3650,7 @@ const USE_GOOGLE = true;                                                   // �
   function openWork(w){
     wkEditing=w||null; const can=!w||canEditWork(w);
     $("#wkFormTitle").textContent=!w?"업무 추가":can?"업무 수정":"업무 보기";
+    $("#wkDeptLbl").textContent=kindLabel();
     $("#wkTitle").value=w?w.title:""; fillDeptSelect($("#wkDeptIn"), w?w.dept:(st.wkDept||"")); $("#wkNote").value=w?w.note:"";
     ["#wkTitle","#wkNote"].forEach(id=>$(id).readOnly=!can); $("#wkDeptIn").disabled=!can;
     $("#wkSave").hidden=!can; $("#wkDel").hidden=!(w&&can); $("#wkErr").textContent=""; $("#wkCancel").textContent=can?"취소":"닫기";
@@ -3646,11 +3659,12 @@ const USE_GOOGLE = true;                                                   // �
   $("#wkAdd").onclick=()=>openWork(null);
   $("#wkDeptIn").addEventListener("change",e=>{ if(e.target.value==="__custom"){ const v=askDept(); fillDeptSelect(e.target, v||""); } });
   $("#wkCancel").onclick=()=>$("#dlgWork").close();
+  document.querySelectorAll('input[name="wkKind"]').forEach(r=>r.addEventListener("change",e=>{ st.wkKind=e.target.value; st.wkDept=""; renderWork(); renderHeader(); }));
   $("#wkMine").onchange=e=>{ st.wkMine=e.target.checked; renderWork(); };
   $("#wkDept").onchange=e=>{ st.wkDept=e.target.value; renderWork(); };
   $("#wkPrint").onclick=()=>window.print();
   async function saveWorkDoc(w,data){ const col=st.db.collection("work"); if(w) await col.doc(w.id).set(data); else await col.doc().set(data); }
-  const workData=(w,extra)=>Object.assign({sy:w?w.sy:schoolYear(st.y,st.m), title:w?w.title:"", dept:w?w.dept:"", owner:w?w.owner:"", note:w?w.note:"", by:w?(w.by||st.myId):st.myId, months:w?w.months:{}, files:w?(w.files||[]):[], created:w?(w.created||w.at||Date.now()):Date.now(), at:Date.now()},extra);
+  const workData=(w,extra)=>Object.assign({sy:w?w.sy:schoolYear(st.y,st.m), kind:w?(w.kind||"dept"):st.wkKind, title:w?w.title:"", dept:w?w.dept:"", owner:w?w.owner:"", note:w?w.note:"", by:w?(w.by||st.myId):st.myId, months:w?w.months:{}, files:w?(w.files||[]):[], created:w?(w.created||w.at||Date.now()):Date.now(), at:Date.now()},extra);
   $("#wkForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const title=$("#wkTitle").value.trim(); if(!title){ $("#wkErr").textContent="업무명을 입력하세요."; return; }
@@ -3851,7 +3865,7 @@ const USE_GOOGLE = true;                                                   // �
     const short=name.replace(/초등학교$/,"초").replace(/중학교$/,"중").replace(/고등학교$/,"고");
     const tn={setup:"학사일정 설정",final:"학사일정(확정)",calendar:"월별행사",weekly:"주별일정",duty:"방학근무표",vprog:"방학 중 프로그램",work:"업무현황"}[forTab||tab]||"";
     const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-    return '<span class="ph-l"><b>'+sy+'학년도</b> <small>('+sy+'.3 ~ '+(sy+1)+'.2)</small> <b>'+tn+'</b></span>'+
+    return '<span class="ph-l"><b>'+sy+'학년도</b> <small>('+sy+'.3 ~ '+(sy+1)+'.2)</small> <b>'+tn+((forTab||tab)==="work"?" ("+(st.wkKind==="grade"?"학년별":"부서별")+")":"")+'</b></span>'+
            '<span class="ph-r"><span class="ph-full">'+esc(name)+'</span><span class="ph-short">'+esc(short)+'</span></span>';
   }
   function renderHeader(){
@@ -3886,7 +3900,7 @@ const USE_GOOGLE = true;                                                   // �
       $("#mNum").innerHTML=sy+"<small>학년도</small>";
       $("#mYear").textContent=sy+".3 ~ "+(sy+1)+".2";
       $("#mSy").textContent="업무현황";
-      const n=(st.work||[]).filter(w=>w.sy===sy).length; $("#mDays").textContent=n?"업무 "+n+"건":"";
+      const n=(st.work||[]).filter(w=>w.sy===sy&&w.kind===st.wkKind).length; $("#mDays").textContent=(st.wkKind==="grade"?"학년별":"부서별")+(n?" 업무 "+n+"건":"");
     }else if(tab==="vprog"){
       $("#mNum").innerHTML=sy+"<small>학년도</small>";
       $("#mYear").textContent=sy+".3 ~ "+(sy+1)+".2";
@@ -4023,7 +4037,7 @@ const USE_GOOGLE = true;                                                   // �
     if(canSeeWork()) db.collection("work").onSnapshot(snap=>{
       const od=snap.docs.find(d=>d.exists&&d.id==="_order"); st.workOrder=od?JSON.parse(JSON.stringify((od.data()||{}).orders||{})):{};
       st.work=snap.docs.filter(d=>d.exists&&d.id!=="_order").map(d=>{ const v=d.data()||{}; return {id:d.id, sy:Number(v.sy)||0, title:String(v.title||""), dept:String(v.dept||""), owner:String(v.owner||""),
-        note:String(v.note||""), by:v.by||null, at:v.at||0, created:v.created||v.at||0, months:(v.months&&typeof v.months==="object")?JSON.parse(JSON.stringify(v.months)):{}, files:Array.isArray(v.files)?JSON.parse(JSON.stringify(v.files)):[]}; });
+        note:String(v.note||""), by:v.by||null, at:v.at||0, created:v.created||v.at||0, kind:v.kind==="grade"?"grade":"dept", months:(v.months&&typeof v.months==="object")?JSON.parse(JSON.stringify(v.months)):{}, files:Array.isArray(v.files)?JSON.parse(JSON.stringify(v.files)):[]}; });
       render();
     },()=>{});
     db.collection("vprog").onSnapshot(snap=>{
