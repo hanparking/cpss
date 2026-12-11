@@ -710,7 +710,7 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
   /* 월별행사·주별일정: 학교 이름은 달력 바로 위 ‘2027년 3월 · 수업일 22일’ 줄 오른쪽 끝에 */
   .calbar{display:flex !important;align-items:baseline}
   .calbar .pschool,.mc-head .pschool{display:inline !important;margin-left:auto;font-size:12px;font-weight:600;color:#444;white-space:nowrap}
-  /* 월별 한눈에 인쇄: ‘3월  수업일 22일 ········ 청평초등학교’ (연도 표시는 생략) */
+  /* 월별 한눈에 인쇄: ‘3월  (수업일 22일) ········ 학교 이름’ (연도 표시는 생략) */
   .mc-head .my{display:none !important}
   .mc-head .md{margin-left:12px;font-size:15px;color:#333}
   .mc-head .md:not(:empty)::before{content:"("} .mc-head .md:not(:empty)::after{content:")"}
@@ -939,6 +939,45 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
 @media print{.wkchips,.wtable2 tr.wquick{display:none !important}}
 .semf{font-variant-numeric:tabular-nums}
 .semf b{font-weight:700;color:var(--ink)}
+/* ── 방학 중 프로그램 ── */
+.vpbar{flex-wrap:wrap;gap:10px}
+.vpwrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.vptable{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13.5px}
+.vptable col.c-name{width:15%} .vptable col.c-period{width:12%} .vptable col.c-target{width:13%} .vptable col.c-place{width:10%}
+.vptable col.c-content{width:26%} .vptable col.c-mgr{width:9%} .vptable col.c-note{width:15%}
+.vptable th{background:var(--paper);font-weight:700;font-size:13px;padding:7px 4px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line-2);line-height:1.3}
+.vptable th small{font-weight:600;font-size:11.5px;color:var(--ink-2)}
+.vptable thead tr:first-child th[colspan]{border-bottom:1px solid var(--line-2)}
+.vptable td{border-bottom:1px solid var(--line-2);border-right:1px solid var(--line-2);vertical-align:top;padding:3px}
+.vptable th:last-child,.vptable td:last-child{border-right:0}
+.vptable tr.mine td{background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+.vptable textarea{display:block;width:100%;min-height:34px;border:1px solid transparent;border-radius:7px;background:transparent;padding:6px 7px;font:inherit;font-size:13.5px;line-height:1.45;resize:none;overflow:hidden}
+.vptable textarea:hover{border-color:var(--line)}
+.vptable textarea:focus{border-color:var(--accent);background:var(--surface);outline:none}
+.vptable .vp-name textarea{font-weight:600}
+.vptx{padding:6px 7px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45;min-height:22px}
+.vptable .vp-name .vptx{font-weight:600}
+.vpctl{display:flex;gap:2px;padding:0 6px 4px}
+.vpctl button{width:22px;height:20px;border:1px solid var(--line);border-radius:5px;background:var(--surface);font-size:9px;line-height:1;padding:0;color:var(--ink-2)}
+.vpctl button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.vpctl button:disabled{opacity:.3;cursor:default}
+.vpctl .vpdel{font-size:14px;margin-left:auto;border-color:transparent;color:var(--ink-3)}
+.vpctl .vpdel:hover{color:var(--sun);border-color:transparent}
+.vpempty{text-align:center;color:var(--ink-3);padding:28px 10px !important}
+.vphint{font-size:12.5px;color:var(--ink-3);margin:8px 4px 0}
+.vpcap{display:none}
+@media print{.vpcap{display:block;margin:0 0 6px;font-size:13px;font-weight:700}}
+@media print{
+  .vpbar,.vphint,.vpctl{display:none !important}
+  .vpwrap{overflow:visible;border:0;border-radius:0}
+  .vptable{min-width:0;font-size:10.5px;border:1.5px solid #000}
+  .vptable th{background:#e6e6e6 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-color:#000;font-size:10.5px;padding:4px 2px}
+  .vptable td{border-color:#000;padding:2px}
+  .vptable textarea{border:0;padding:3px 4px;font-size:10.5px;min-height:0}
+  .vptable textarea::placeholder{color:transparent}
+  .vptable tr{break-inside:avoid}
+  .vptable tr.mine td{background:none}
+}
 </style>
 </head>
 <body>
@@ -1002,6 +1041,7 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
     <button class="tab" role="tab" id="tabBtn-calendar" aria-controls="tab-calendar" data-tab="calendar" type="button">월별행사</button>
     <button class="tab" role="tab" id="tabBtn-weekly" aria-controls="tab-weekly" data-tab="weekly" type="button">주별일정</button>
     <button class="tab" role="tab" id="tabBtn-duty" aria-controls="tab-duty" data-tab="duty" type="button">방학근무표</button>
+    <button class="tab" role="tab" id="tabBtn-vprog" aria-controls="tab-vprog" data-tab="vprog" type="button">방학 중 프로그램</button>
     <button class="tab" role="tab" id="tabBtn-work" aria-controls="tab-work" data-tab="work" type="button" hidden>업무현황</button>
   </nav>
 
@@ -1159,6 +1199,20 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
     <div class="dpal" id="dPal" role="radiogroup" aria-label="근무 항목"></div>
     <div id="dutyBody"></div>
     <div id="dutyPrint" class="dprint" aria-hidden="true"></div>
+  </section>
+
+  <section id="tab-vprog" class="tabpanel" role="tabpanel" aria-labelledby="tabBtn-vprog" hidden>
+    <div class="calbar vpbar">
+      <div class="seg" role="radiogroup" aria-label="방학 선택">
+        <label><input type="radio" name="vpVac" value="summer" checked><span>여름방학</span></label>
+        <label><input type="radio" name="vpVac" value="winter"><span>겨울방학</span></label>
+      </div>
+      <button type="button" class="btn sm primary" id="vpAdd" hidden>＋ 프로그램 추가</button>
+      <span class="dlmsg" id="vpMsg" role="status"></span>
+      <span class="spacer"></span>
+      <button type="button" class="btn sm" id="vpPrint">인쇄</button>
+    </div>
+    <div id="vpBody"></div>
   </section>
 </div>
 
@@ -1574,7 +1628,7 @@ const USE_GOOGLE = true;                                                   // �
   const todayStr = ymd(new Date());
 
   const now = new Date();
-  const st = {y:now.getFullYear(), m:now.getMonth(), events:[], off:new Set(), canEdit:false, db:null, user:null, editing:null, selected:null, sems:{}, closures:[], src:"all", work:[], workOrder:{}, role:null, roleKnown:false, wkMine:false, wkDept:"", duty:{}, roster:{rows:{},order:[]}, dutyVac:"summer", dutyPick:"제41조연수", names:{}, adminEvents:[], staffEvents:[], staffRaw:{}, myId:null, canAdd:false};
+  const st = {y:now.getFullYear(), m:now.getMonth(), events:[], off:new Set(), canEdit:false, db:null, user:null, editing:null, selected:null, sems:{}, closures:[], src:"all", work:[], workOrder:{}, vprog:[], vpOrder:{}, vpVac:"summer", role:null, roleKnown:false, wkMine:false, wkDept:"", duty:{}, roster:{rows:{},order:[]}, dutyVac:"summer", dutyPick:"제41조연수", names:{}, adminEvents:[], staffEvents:[], staffRaw:{}, myId:null, canAdd:false};
   // 2027학년도부터 사용 (2026학년도는 표시하지 않음)
   const MIN_SY=2026, MIN_DATE=MIN_SY+"-03-01";
   const clampDate = ds=>ds<MIN_DATE?MIN_DATE:ds;
@@ -2347,6 +2401,7 @@ const USE_GOOGLE = true;                                                   // �
     renderWeek();
     renderDuty();
     renderWork();
+    renderVprog();
     renderYearList();
     if(typeof renderClosures==="function") renderClosures();
     renderHeader();
@@ -2756,7 +2811,7 @@ const USE_GOOGLE = true;                                                   // �
   $("#nextM").onclick=()=>jumpMonth(1);
   // 주별일정은 가로 방향으로 인쇄 (인쇄 버튼이든 Ctrl+P든)
   const pageStyle=document.createElement("style"); pageStyle.id="pageOrient"; document.head.append(pageStyle);
-  function setPrintOrientation(){ pageStyle.textContent = (tab==="weekly"||tab==="duty"||tab==="work"||(tab==="calendar"&&calView==="month")) ? "@page{size:A4 landscape;margin:10mm}" : ""; }
+  function setPrintOrientation(){ pageStyle.textContent = (tab==="weekly"||tab==="duty"||tab==="vprog"||tab==="work"||(tab==="calendar"&&calView==="month")) ? "@page{size:A4 landscape;margin:10mm}" : ""; }
   window.addEventListener("beforeprint",setPrintOrientation);
   if(window.matchMedia){ const mq=window.matchMedia("print"); if(mq.addEventListener) mq.addEventListener("change",e=>{ if(e.matches) setPrintOrientation(); }); }
   $("#printBtn").onclick=()=>{ setTimeout(()=>window.print(),50); };
@@ -3572,6 +3627,92 @@ const USE_GOOGLE = true;                                                   // �
     $("#wmSave").disabled=false;
   });
 
+  // ── 방학 중 프로그램 (여름·겨울방학별 표: 프로그램명 / 기간·대상·장소·내용 / 담당 / 비고(주최)) ──
+  const VP_FIELDS=["name","period","target","place","content","mgr","note"];
+  const VP_PH={name:"프로그램명",period:"예: 7/27~7/31",target:"예: 3~4학년 희망자",place:"예: 과학실",content:"운영 내용",mgr:"담당",note:"주최"};
+  const canEditVp=x=>!!x&&(st.canEdit||(x.by&&x.by===st.myId));
+  const vpTimers={};
+  function vpMsg(t,c){ const m=$("#vpMsg"); if(!m) return; m.textContent=t||""; m.className="dlmsg"+(c?" "+c:""); }
+  function vpList(sy,vac){
+    const key="sy"+sy+"-"+vac, ord=(st.vpOrder||{})[key]||[];
+    const ix=x=>{ const i=ord.indexOf(x.id); return i<0?1e9:i; };
+    return (st.vprog||[]).filter(x=>x.sy===sy&&x.vac===vac).sort((a,b)=>ix(a)-ix(b)||(a.created-b.created));
+  }
+  function vpData(x){ const o={sy:x.sy,vac:x.vac,by:x.by||st.myId,writer:x.writer||st.myName||"",created:x.created||Date.now(),at:Date.now()}; VP_FIELDS.forEach(k=>o[k]=x[k]||""); return o; }
+  function vpSave(x){
+    clearTimeout(vpTimers[x.id]); vpMsg("저장 중…");
+    vpTimers[x.id]=setTimeout(async()=>{
+      try{ await st.db.collection("vprog").doc(x.id).set(vpData(x)); vpMsg("저장했습니다","ok"); setTimeout(()=>vpMsg(""),1800); }
+      catch(err){ vpMsg(err&&err.code==="invalid_argument"?"저장할 권한이 없습니다":"저장하지 못했습니다","bad"); }
+    },500);
+  }
+  function renderVprog(){
+    const body=$("#vpBody"); if(!body||tab!=="vprog") return;
+    const ae=document.activeElement, keep=(ae&&ae.dataset&&ae.dataset.vkey&&body.contains(ae))?{k:ae.dataset.vkey,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}:null;
+    renderVprogInner();
+    body.querySelectorAll("textarea").forEach(autoGrow);
+    if(keep){ const el=body.querySelector('[data-vkey="'+keep.k+'"]'); if(el){ el.value=keep.v; autoGrow(el); el.focus({preventScroll:true}); try{ el.setSelectionRange(keep.a,keep.b); }catch(_){} } }
+  }
+  function renderVprogInner(){
+    const body=$("#vpBody"), sy=schoolYear(st.y,st.m), vac=st.vpVac;
+    document.querySelector('input[name="vpVac"][value="'+vac+'"]').checked=true;
+    $("#vpAdd").hidden=!st.canAdd;
+    const list=vpList(sy,vac);
+    body.textContent="";
+    { const r=vacRange(sy,vac), cap=document.createElement("p"); cap.className="vpcap"; cap.textContent=(vac==="summer"?"여름방학":"겨울방학")+(r?"  ("+fmtRange(r[0],r[1])+")":""); body.append(cap); }
+    const wrap=document.createElement("div"); wrap.className="vpwrap";
+    const t=document.createElement("table"); t.className="vptable";
+    t.innerHTML='<colgroup><col class="c-name"><col class="c-period"><col class="c-target"><col class="c-place"><col class="c-content"><col class="c-mgr"><col class="c-note"></colgroup>'+
+      '<thead><tr><th rowspan="2">프로그램명</th><th colspan="4">운영 내용</th><th rowspan="2">담당</th><th rowspan="2">비고<br><small>(주최)</small></th></tr>'+
+      '<tr><th>기간</th><th>대상</th><th>장소</th><th>내용</th></tr></thead>';
+    const tb=document.createElement("tbody");
+    const canMove=st.canEdit;
+    list.forEach((x,i)=>{
+      const tr=document.createElement("tr"); const ed=canEditVp(x); if(x.by===st.myId) tr.className="mine";
+      VP_FIELDS.forEach(k=>{
+        const td=document.createElement("td"); td.className="vp-"+k;
+        if(ed){ const ta=document.createElement("textarea"); ta.rows=1; ta.maxLength=k==="content"||k==="note"?500:120; ta.value=x[k]; ta.placeholder=VP_PH[k];
+          ta.dataset.vkey=x.id+":"+k; ta.setAttribute("aria-label",(x.name||"프로그램")+" "+VP_PH[k]);
+          ta.addEventListener("input",()=>{ autoGrow(ta); x[k]=ta.value; vpSave(x); });
+          td.append(ta); }
+        else { const d=document.createElement("div"); d.className="vptx"; d.textContent=x[k]; td.append(d); }
+        if(k==="name"&&(ed||canMove)){
+          const ctl=document.createElement("span"); ctl.className="vpctl";
+          if(canMove) [[-1,"▲","위로"],[1,"▼","아래로"]].forEach(([d,ch,lb])=>{ const b=document.createElement("button"); b.type="button"; b.textContent=ch;
+            b.setAttribute("aria-label",(x.name||"프로그램")+" "+lb+" 옮기기"); b.disabled=(d<0&&i===0)||(d>0&&i===list.length-1); b.onclick=()=>vpMove(sy,vac,x.id,d); ctl.append(b); });
+          if(ed){ const del=document.createElement("button"); del.type="button"; del.className="vpdel"; del.textContent="×"; del.title="삭제"; del.setAttribute("aria-label",(x.name||"프로그램")+" 삭제");
+            del.onclick=async()=>{ const blank=VP_FIELDS.every(f=>!x[f].trim());
+              if(!blank&&!(await askConfirm("‘"+(x.name||"이름 없는 프로그램")+"’을(를) 삭제할까요?","삭제"))) return;
+              try{ await st.db.collection("vprog").doc(x.id).delete(); }catch(_){ vpMsg("삭제하지 못했습니다","bad"); } };
+            ctl.append(del); }
+          td.append(ctl);
+        }
+        tr.append(td);
+      });
+      tb.append(tr);
+    });
+    if(!list.length){ const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=7; td.className="vpempty";
+      td.textContent=st.canAdd?"아직 입력한 프로그램이 없습니다. ‘＋ 프로그램 추가’를 눌러 입력하세요.":"아직 입력된 프로그램이 없습니다."; tr.append(td); tb.append(tr); }
+    t.append(tb); wrap.append(t); body.append(wrap);
+    if(st.canAdd){ const p=document.createElement("p"); p.className="vphint"; p.textContent="칸을 눌러 바로 입력하면 자동으로 저장됩니다. 자기가 입력한 프로그램만 고치거나 지울 수 있습니다."; body.append(p); }
+  }
+  async function vpMove(sy,vac,id,dir){
+    const ids=vpList(sy,vac).map(x=>x.id), i=ids.indexOf(id), j=i+dir; if(i<0||j<0||j>=ids.length) return;
+    [ids[i],ids[j]]=[ids[j],ids[i]];
+    const orders=Object.assign({},st.vpOrder||{},{["sy"+sy+"-"+vac]:ids}); st.vpOrder=orders; renderVprog();
+    try{ await st.db.collection("vprog").doc("_order").set({orders,at:Date.now()}); }catch(_){ vpMsg("순서를 저장하지 못했습니다","bad"); }
+  }
+  document.querySelectorAll('input[name="vpVac"]').forEach(r=>r.addEventListener("change",e=>{ st.vpVac=e.target.value; renderVprog(); renderHeader(); }));
+  $("#vpPrint").onclick=()=>window.print();
+  $("#vpAdd").onclick=async()=>{
+    if(!st.db) return;
+    const sy=schoolYear(st.y,st.m), id=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+    const x={id,sy,vac:st.vpVac,by:st.myId,writer:st.myName||"",created:Date.now()}; VP_FIELDS.forEach(k=>x[k]="");
+    st.vprog=(st.vprog||[]).concat([x]); renderVprog();
+    const el=document.querySelector('[data-vkey="'+id+':name"]'); if(el){ el.scrollIntoView({block:"nearest"}); el.focus(); }
+    try{ await st.db.collection("vprog").doc(id).set(vpData(x)); }catch(err){ vpMsg(err&&err.code==="invalid_argument"?"추가할 권한이 없습니다":"추가하지 못했습니다","bad"); }
+  };
+
   // 사용 안내 (역할별)
   function openHelp(){
     const role=st.canEdit?"admin":st.canAdd?"staff":"view";
@@ -3595,7 +3736,7 @@ const USE_GOOGLE = true;                                                   // �
   $("#helpClose").onclick=()=>$("#dlgHelp").close();
 
   // tabs (#setup, #calendar)
-  const TABS=["setup","final","calendar","weekly","duty","work"];
+  const TABS=["setup","final","calendar","weekly","duty","vprog","work"];
   let tab=null, tabChosen=false;
   function showTab(t){
     if(!TABS.includes(t)) t="setup";
@@ -3604,6 +3745,7 @@ const USE_GOOGLE = true;                                                   // �
     if(t==="weekly"){ if(!st.wk) { setTimeout(()=>setWeek(weekBase()),0); } else setTimeout(renderWeek,0); }
     if(t==="duty"){ st.dutyVac="summer"; setTimeout(()=>{ renderDuty(); renderHeader(); },0); }
     if(t==="work") setTimeout(renderWork,0);
+    if(t==="vprog") setTimeout(renderVprog,0);
     TABS.forEach(x=>{
       const on=x===t;
       $("#tab-"+x).hidden=!on;
@@ -3621,7 +3763,7 @@ const USE_GOOGLE = true;                                                   // �
   function printHeadHTML(forTab){
     const sy=schoolYear(st.y,st.m), name=schoolName()||"";
     const short=name.replace(/초등학교$/,"초").replace(/중학교$/,"중").replace(/고등학교$/,"고");
-    const tn={setup:"학사일정 설정",final:"학사일정(확정)",calendar:"월별행사",weekly:"주별일정",duty:"방학근무표",work:"업무현황"}[forTab||tab]||"";
+    const tn={setup:"학사일정 설정",final:"학사일정(확정)",calendar:"월별행사",weekly:"주별일정",duty:"방학근무표",vprog:"방학 중 프로그램",work:"업무현황"}[forTab||tab]||"";
     const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
     return '<span class="ph-l"><b>'+sy+'학년도</b> <small>('+sy+'.3 ~ '+(sy+1)+'.2)</small> <b>'+tn+'</b></span>'+
            '<span class="ph-r"><span class="ph-full">'+esc(name)+'</span><span class="ph-short">'+esc(short)+'</span></span>';
@@ -3659,6 +3801,12 @@ const USE_GOOGLE = true;                                                   // �
       $("#mYear").textContent=sy+".3 ~ "+(sy+1)+".2";
       $("#mSy").textContent="업무현황";
       const n=(st.work||[]).filter(w=>w.sy===sy).length; $("#mDays").textContent=n?"업무 "+n+"건":"";
+    }else if(tab==="vprog"){
+      $("#mNum").innerHTML=sy+"<small>학년도</small>";
+      $("#mYear").textContent=sy+".3 ~ "+(sy+1)+".2";
+      $("#mSy").textContent="방학 중 프로그램";
+      const r=vacRange(sy,st.vpVac), n=(st.vprog||[]).filter(x=>x.sy===sy&&x.vac===st.vpVac).length;
+      $("#mDays").textContent=(st.vpVac==="summer"?"여름방학":"겨울방학")+(r?" ("+fmtRange(r[0],r[1])+")":"")+(n?" · 프로그램 "+n+"개":"");
     }else if(tab==="duty"){
       $("#mNum").innerHTML=sy+"<small>학년도</small>";
       $("#mYear").textContent=sy+".3 ~ "+(sy+1)+".2";
@@ -3790,6 +3938,13 @@ const USE_GOOGLE = true;                                                   // �
       const od=snap.docs.find(d=>d.exists&&d.id==="_order"); st.workOrder=od?JSON.parse(JSON.stringify((od.data()||{}).orders||{})):{};
       st.work=snap.docs.filter(d=>d.exists&&d.id!=="_order").map(d=>{ const v=d.data()||{}; return {id:d.id, sy:Number(v.sy)||0, title:String(v.title||""), dept:String(v.dept||""), owner:String(v.owner||""),
         note:String(v.note||""), by:v.by||null, at:v.at||0, created:v.created||v.at||0, months:(v.months&&typeof v.months==="object")?JSON.parse(JSON.stringify(v.months)):{}, files:Array.isArray(v.files)?JSON.parse(JSON.stringify(v.files)):[]}; });
+      render();
+    },()=>{});
+    db.collection("vprog").onSnapshot(snap=>{
+      const od=snap.docs.find(d=>d.exists&&d.id==="_order"); st.vpOrder=od?JSON.parse(JSON.stringify((od.data()||{}).orders||{})):{};
+      st.vprog=snap.docs.filter(d=>d.exists&&d.id!=="_order").map(d=>{ const v=d.data()||{}, f={};
+        VP_FIELDS.forEach(k=>f[k]=String(v[k]||""));
+        return Object.assign(f,{id:d.id, sy:Number(v.sy)||0, vac:v.vac==="winter"?"winter":"summer", by:v.by||null, writer:String(v.writer||""), created:v.created||v.at||0}); });
       render();
     },()=>{});
     db.collection("duty").onSnapshot(snap=>{
