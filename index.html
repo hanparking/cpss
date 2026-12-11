@@ -361,7 +361,7 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
   .mday.ev::after{height:4px;bottom:8px}
   .mlist{font-size:14px;gap:6px;padding-top:12px}
   .mlist li{grid-template-columns:110px 1fr auto}
-  @page{size:A4 portrait;margin:10mm}
+  @page{size:portrait;margin:10mm}
 }
 .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px}
 .kfield{margin-bottom:8px}
@@ -656,7 +656,7 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
   #tab-final .fkn{font-size:11.5px}
   #tab-final .fkd{font-size:15px}
   #tab-final .fks{font-size:12px}
-  @page{size:A4 portrait;margin:12mm}
+  @page{size:portrait;margin:12mm}
 }
 @media print{
   /* 한 달 크게: 그 달 달력만 한 장에 (가로) */
@@ -749,19 +749,18 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
   .dpsec.dates{break-after:page;page-break-after:always}
   .dpsec.dates.lastdates{break-after:auto;page-break-after:auto}
   .dpsec.sum{break-inside:avoid;page-break-inside:avoid;margin-top:14px}
-  .dpt{width:100%;font-size:10px}
-  .dpdates{table-layout:fixed}
-  .dpt th,.dpt td{padding:2px 1px !important;min-width:0 !important;position:static !important}
-  .dpt thead th{font-size:10px}
-  .dpt thead th small{font-size:8.5px}
-  .dpt .dn{min-width:70px !important;max-width:90px;font-size:11px;padding:2px 4px !important;white-space:nowrap}
-  .dpt .dcell{min-height:20px;padding:1px 0;font-size:9px}
-  .dpt .dtag{font-size:8.5px;padding:1px 2px;letter-spacing:-.03em}
-  .dpt tfoot td,.dpt tfoot th{font-size:9px}
-  .dpt tfoot .dtag{font-size:8px}
-  .dpt td.dnote,.dpt th.dnote{min-width:180px !important;max-width:none;font-size:10.5px;white-space:normal}
-  .dpsum th.cnt .dtag{font-size:9px}
-  .dpsum td.cnt{font-size:11px}
+  .dpt{width:100%;font-size:max(9px,.95vw)}
+  .dpt th,.dpt td{padding:.2em .1em !important;min-width:0 !important;position:static !important}
+  .dpt thead th{font-size:1em}
+  .dpt thead th small{font-size:.85em}
+  .dpt .dn{min-width:7em !important;max-width:9em;font-size:1.1em;padding:.2em .4em !important;white-space:nowrap}
+  .dpt .dcell{min-height:2em;padding:.1em 0;font-size:.9em}
+  .dpt .dtag{font-size:.94em;padding:.1em .2em;letter-spacing:-.03em}
+  .dpt tfoot td,.dpt tfoot th{font-size:.9em}
+  .dpt tfoot .dtag{font-size:.9em}
+  .dpt td.dnote,.dpt th.dnote{min-width:18em !important;max-width:none;font-size:1.05em;white-space:normal}
+  .dpsum th.cnt .dtag{font-size:.9em}
+  .dpsum td.cnt{font-size:1.1em}
   .dpt thead tr.printrow .printhead{width:auto;max-width:none}
 }
 /* ── 업무현황 ── */
@@ -1502,9 +1501,9 @@ const USE_GOOGLE = true;                                                   // �
   const user={
     id:async()=>me.id,
     me:async()=>({id:me.id,name:me.name||"",role:me.role}),
-    role:async()=>me.role,   // pending / teacher(교원) / assistant(실무사, 교원과 같은 권한) / staff(교직원) / admin(관리자)
+    role:async()=>me.role,   // pending / teacher(교원) / assistant(실무사) / librarian(사서) / care(돌봄) — 모두 교원과 같은 권한 / staff(교직원) / admin(관리자)
     canEdit:async()=>me.role==="admin",
-    can:async p=>p==="data.write"?["teacher","assistant","staff","admin"].includes(me.role):null,
+    can:async p=>p==="data.write"?["teacher","assistant","librarian","care","staff","admin"].includes(me.role):null,
     members:async()=>{ const {data}=await sb.from("members").select("id,name,role,email"); return (data||[]).filter(r=>r.role!=="pending").map(r=>({id:r.id,name:r.name||"",email:r.email||""})); },
     profiles:async ids=>{ const {data}=await sb.from("members").select("id,name").in("id",ids); const o={}; (data||[]).forEach(r=>o[r.id]={name:r.name}); return o; }
   };
@@ -1516,7 +1515,7 @@ const USE_GOOGLE = true;                                                   // �
   window.claude={use:async name=>{ await ready; return name==="db"?db:name==="user"?user:name==="downloads"?downloads:null; }};
 
   // ── 교직원 관리 (관리자에게만 보임) ──
-  const ROLE={pending:"승인 대기",teacher:"교원",assistant:"실무사",staff:"교직원",admin:"관리자"};
+  const ROLE={pending:"승인 대기",teacher:"교원",assistant:"실무사",librarian:"사서",care:"돌봄",staff:"교직원",admin:"관리자"};
   async function initMemberPanel(){
     const panel=$g("memberPanel"); panel.hidden=false;
     sb.channel("members-all").on("postgres_changes",{event:"*",schema:"public",table:"members"},()=>renderMembers()).subscribe();
@@ -1526,7 +1525,7 @@ const USE_GOOGLE = true;                                                   // �
     const body=$g("memberBody");
     const [{data:ms},{data:inv}]=await Promise.all([sb.from("members").select("*").order("created_at"),sb.from("invites").select("*").order("email")]);
     // 권한별로 모으고(승인 대기 → 관리자 → 교원 → 실무사 → 교직원), 같은 권한 안에서는 이름 가나다순
-    const RORD={pending:0,admin:1,teacher:2,assistant:3,staff:4};
+    const RORD={pending:0,admin:1,teacher:2,assistant:3,librarian:4,care:5,staff:6};
     const nmKey=m=>(m.name||"").trim()||"\uffff"+(m.email||"");
     const list=(ms||[]).slice().sort((a,b)=>((RORD[a.role]??9)-(RORD[b.role]??9))||nmKey(a).localeCompare(nmKey(b),"ko"));
     const pend=list.filter(m=>m.role==="pending").length;
@@ -1560,7 +1559,7 @@ const USE_GOOGLE = true;                                                   // �
     const hint=document.createElement("p"); hint.className="mhint"; hint.textContent="여기 등록한 이메일로 처음 로그인하면 승인 없이 바로 들어옵니다. 카카오로 로그인하는 분은 카카오 계정의 이메일을 등록하거나, 로그인 후 위 목록에서 ‘교직원’으로 바꿔 주세요."; body.append(hint);
     const row=document.createElement("div"); row.className="minv";
     const ie=document.createElement("input"); ie.type="email"; ie.placeholder="교직원 이메일"; ie.setAttribute("aria-label","미리 등록할 이메일");
-    const ir=document.createElement("select"); ["teacher","assistant","staff","admin"].forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=ROLE[k]; ir.append(o); });
+    const ir=document.createElement("select"); ["teacher","assistant","librarian","care","staff","admin"].forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=ROLE[k]; ir.append(o); });
     const ib=document.createElement("button"); ib.type="button"; ib.className="btn sm primary"; ib.textContent="등록";
     ib.onclick=async()=>{ const email=ie.value.trim().toLowerCase(); if(!email) return; const {error}=await sb.from("invites").upsert({email,role:ir.value}); if(error) alertMsg("등록하지 못했습니다: "+error.message); else { ie.value=""; renderMembers(); } };
     row.append(ie,ir,ib); body.append(row);
@@ -2863,7 +2862,7 @@ const USE_GOOGLE = true;                                                   // �
   $("#nextM").onclick=()=>jumpMonth(1);
   // 주별일정은 가로 방향으로 인쇄 (인쇄 버튼이든 Ctrl+P든)
   const pageStyle=document.createElement("style"); pageStyle.id="pageOrient"; document.head.append(pageStyle);
-  function setPrintOrientation(){ pageStyle.textContent = (tab==="weekly"||tab==="duty"||tab==="vprog"||tab==="work"||(tab==="calendar"&&calView==="month")) ? "@page{size:A4 landscape;margin:10mm}" : ""; }
+  function setPrintOrientation(){ pageStyle.textContent = (tab==="weekly"||tab==="duty"||tab==="vprog"||tab==="work"||(tab==="calendar"&&calView==="month")) ? "@page{size:landscape;margin:10mm}" : ""; }
   window.addEventListener("beforeprint",setPrintOrientation);
   if(window.matchMedia){ const mq=window.matchMedia("print"); if(mq.addEventListener) mq.addEventListener("change",e=>{ if(e.matches) setPrintOrientation(); }); }
   $("#printBtn").onclick=()=>{ setTimeout(()=>window.print(),50); };
@@ -3396,12 +3395,12 @@ const USE_GOOGLE = true;                                                   // �
         const cells=[...tr.children]; if(cells.length!==total){ if(cells.length===1) cells[0].colSpan=keep.length; return; }
         cells.forEach((c,i)=>{ if(!keep.includes(i)) c.remove(); }); }); return t; };
     const maxLen=Math.max(...groups.map(([a,b])=>b-a));
-    const colg=n=>{ const cg=document.createElement("colgroup"); const c0=document.createElement("col"); c0.style.width="78px"; cg.append(c0); for(let i=1;i<n;i++) cg.append(document.createElement("col")); return cg; };
+    const colg=n=>{ const cg=document.createElement("colgroup"); const c0=document.createElement("col"); c0.style.width="8.6em"; cg.append(c0); for(let i=1;i<n;i++) cg.append(document.createElement("col")); return cg; };
     groups.forEach(([a,b],gi)=>{
       const keep=[0]; for(let i=a;i<b;i++) keep.push(1+i);
       const t=keepCols(plain(src.cloneNode(true)),keep); t.classList.add("dpt","dpdates"); t.prepend(colg(keep.length));
       // 날짜 칸 폭을 모든 묶음에서 같게(가장 긴 달 기준): 며칠 안 되는 달도 한 줄을 꽉 채우지 않음
-      const n=b-a; t.style.width="calc(78px + (100% - 78px) * "+n+" / "+maxLen+")";
+      const n=b-a; t.style.width="calc(8.6em + (100% - 8.6em) * "+n+" / "+maxLen+")";
       const sec=document.createElement("section"); sec.className="dpsec dates"+(gi===groups.length-1?" lastdates":""); sec.append(t); out.append(sec);
     });
     // 집계·비고 한 장
@@ -3489,7 +3488,7 @@ const USE_GOOGLE = true;                                                   // �
     setTimeout(()=>{ const b=document.querySelector('[data-wmv="'+id+'"][data-d="'+dir+'"]'); if(b&&!b.disabled) b.focus(); },0);
     try{ await st.db.collection("work").doc("_order").set({orders,by:st.myId,at:Date.now()}); }catch(_){ alert("순서를 저장하지 못했습니다."); }
   }
-  function canSeeWork(){ return st.role==="teacher"||st.role==="assistant"||st.role==="admin"; }   // 실무사는 교원과 같은 권한
+  function canSeeWork(){ return ["teacher","assistant","librarian","care","admin"].includes(st.role); }   // 실무사·사서·돌봄은 교원과 같은 권한
   const canEditWork=w=>!!w&&(st.role==="admin"||(w.by&&w.by===st.myId));
   let wkEditing=null, wmCtx=null;
   const DEPT_BASE=(typeof DEPARTMENTS!=="undefined"&&Array.isArray(DEPARTMENTS)&&DEPARTMENTS.length)?DEPARTMENTS.slice():["교무","연구","생활","정보","체육"];
