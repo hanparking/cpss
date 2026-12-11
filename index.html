@@ -980,6 +980,7 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
 }
 .dctl .dlink{font-size:11px}
 #lkSel{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--paper);font:inherit}
+.mtab tr.mgrp th{background:var(--paper);font-size:12px;font-weight:700;color:var(--ink-2);padding:6px 6px;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -1491,14 +1492,20 @@ const USE_GOOGLE = true;                                                   // �
   async function renderMembers(){
     const body=$g("memberBody");
     const [{data:ms},{data:inv}]=await Promise.all([sb.from("members").select("*").order("created_at"),sb.from("invites").select("*").order("email")]);
-    const list=(ms||[]).slice().sort((a,b)=>(a.role==="pending"?0:1)-(b.role==="pending"?0:1));
+    // 권한별로 모으고(승인 대기 → 관리자 → 교원 → 실무사 → 교직원), 같은 권한 안에서는 이름 가나다순
+    const RORD={pending:0,admin:1,teacher:2,assistant:3,staff:4};
+    const nmKey=m=>(m.name||"").trim()||"\uffff"+(m.email||"");
+    const list=(ms||[]).slice().sort((a,b)=>((RORD[a.role]??9)-(RORD[b.role]??9))||nmKey(a).localeCompare(nmKey(b),"ko"));
     const pend=list.filter(m=>m.role==="pending").length;
     $g("mBadge").hidden=!pend; $g("mBadge").textContent="승인 대기 "+pend;
     body.textContent="";
     const t=document.createElement("table"); t.className="mtab";
     t.innerHTML='<thead><tr><th>이름</th><th>계정</th><th>권한</th><th></th></tr></thead>';
     const tb=document.createElement("tbody");
+    let lastRole=null;
     list.forEach(m=>{
+      if(m.role!==lastRole){ lastRole=m.role; const gr=document.createElement("tr"); gr.className="mgrp"; const gc=document.createElement("th"); gc.colSpan=4;
+        gc.textContent=(ROLE[m.role]||m.role)+" "+list.filter(x=>x.role===m.role).length+"명"; gr.append(gc); tb.append(gr); }
       const tr=document.createElement("tr"); if(m.role==="pending") tr.className="pend";
       const c1=document.createElement("td"); const inp=document.createElement("input"); inp.value=m.name||""; inp.placeholder="이름"; inp.setAttribute("aria-label","이름");
       inp.onchange=async()=>{ await sb.from("members").update({name:inp.value.trim()}).eq("id",m.id); }; c1.append(inp);
