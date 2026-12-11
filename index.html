@@ -992,6 +992,12 @@ dialog::backdrop{background:rgba(15,22,40,.45)}
 .dcfrom{font-size:12.5px;color:var(--c-hak);margin:4px 0 0}
 .dcfrom:empty{display:none}
 @media print{#wkDeptCfg{display:none !important}}
+/* 방학근무표: 내 줄 맨 위 + 구분 줄 */
+.dtable tr.metop th,.dtable tr.metop td{background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.dtable tr.metop .dn{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.dtable tr.dsep td{position:sticky;left:0;background:var(--paper);color:var(--ink-2);font-size:12px;font-weight:600;text-align:left;padding:5px 12px;border-top:2px solid var(--accent);border-bottom:1px solid var(--line)}
+.dtable tbody tr:not(.metop):not(.dsep) .dcell:disabled{cursor:default}
+@media print{.dtable tr.dsep{display:none}}
 </style>
 </head>
 <body>
@@ -3176,6 +3182,9 @@ const USE_GOOGLE = true;                                                   // �
     const dates=[]; for(let d=parse(range[0]); ymd(d)<=range[1]; d.setDate(d.getDate()+1)) dates.push(ymd(d));
     // 줄 순서: 관리자가 정한 순서 → 나머지(나 먼저, 이름순)
     const ids=dutyIds(k);
+    // 관리자가 아니면 내 줄을 맨 위에 두고, 다른 사람 줄은 아래에 보기만
+    const meTop=!st.canEdit&&st.myId&&ids.includes(st.myId);
+    if(meTop){ ids.splice(ids.indexOf(st.myId),1); ids.unshift(st.myId); }
     const wrap=document.createElement("div"); wrap.className="dwrap";
     const t=document.createElement("table"); t.className="dtable";
     const thead=document.createElement("thead"), hr=document.createElement("tr");
@@ -3196,6 +3205,8 @@ const USE_GOOGLE = true;                                                   // �
     ids.forEach((uid,idx)=>{
       const r=getRow(uid)||{name:"",data:{}}, row=(r.data&&r.data[k])||{}, me=uid===st.myId, editable=canEditDuty(uid), active=isActive(uid,k);
       const tr=document.createElement("tr"); if(me) tr.className="me"; tr.dataset.active=active?"1":"0";
+      if(meTop&&me) tr.classList.add("metop");
+      if(meTop&&idx===1){ const sep=document.createElement("tr"); sep.className="dsep"; const sc=document.createElement("td"); sc.colSpan=999; sc.textContent="다른 교직원 근무 (보기만)"; sep.append(sc); tb.append(sep); }
       const nc=document.createElement("th"); nc.className="dn"; nc.scope="row";
       if(me){ const inp=document.createElement("input"); inp.value=r.name||""; inp.placeholder="이름 입력"; inp.maxLength=20; inp.setAttribute("aria-label","내 이름"); inp.dataset.key="name:"+uid;
         inp.onchange=()=>{ dutyRow(uid).name=inp.value.trim(); saveDuty(uid); }; nc.append(inp); const sm=document.createElement("small"); sm.textContent="나"; nc.append(sm); }
